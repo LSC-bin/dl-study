@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<title>관리 · 딥러닝 공부 노트</title>
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="assets/vendor/katex/katex.min.css">
+<link rel="stylesheet" href="assets/css/style.css">
+<script src="assets/vendor/katex/katex.min.js"></script>
+<script src="assets/vendor/marked.min.js"></script>
+<script src="assets/vendor/supabase.js"></script>
+<script src="assets/js/config.js"></script>
+<script src="assets/js/data.js"></script>
+<script src="assets/js/render.js"></script>
+<script src="assets/js/widgets/core.js"></script>
+<script src="assets/js/widgets/ch1.js"></script>
+<script src="assets/js/widgets/ch2.js"></script>
+<script src="assets/js/widgets/ch3.js"></script>
+</head>
+<body>
+<header class="topbar"><a class="brand" href="index.html">딥러닝 공부 노트</a><span class="chip">관리</span><span class="spacer"></span><span id="who" style="font-size:13px;color:var(--text-2)"></span><button id="logout" style="display:none">로그아웃</button></header>
+<div class="admin-wrap">
+  <div id="setup" class="box page" style="display:none"></div>
+  <div id="login" class="box" style="display:none;max-width:420px">
+    <div class="box-title">로그인</div>
+    <p style="font-size:14px;color:var(--text-2);margin:4px 0 10px">Supabase에 만든 본인 계정으로 로그인합니다.</p>
+    <div class="form-row"><span>이메일</span><input type="email" id="email" autocomplete="username"></div>
+    <div class="form-row"><span>비밀번호</span><input type="password" id="pw" autocomplete="current-password"></div>
+    <div class="w-row"><button class="primary" id="btnLogin">로그인</button><span id="loginMsg" style="font-size:13px;color:var(--coral)"></span></div>
+  </div>
+  <div id="app" style="display:none">
+    <div id="notAdmin" class="box page" style="display:none"></div>
+    <div class="admin-grid">
+      <div>
+        <div class="w-row"><button id="btnNew">새 조각</button><button id="btnReload">새로고침</button></div>
+        <div class="admin-list" id="list"></div>
+      </div>
+      <div class="editor">
+        <div class="form-row"><span>slug</span><input type="text" id="f_slug" placeholder="3-2"></div>
+        <div class="form-row"><span>장 / 순서</span><div style="display:flex;gap:8px"><input type="number" id="f_chapter" style="width:80px"><input type="number" id="f_order" style="width:100px" placeholder="302"></div></div>
+        <div class="form-row"><span>제목</span><input type="text" id="f_title"></div>
+        <div class="form-row"><span>요약</span><input type="text" id="f_summary"></div>
+        <div class="form-row"><span>노트 위치</span><input type="text" id="f_pages" placeholder="13쪽 2절"></div>
+        <div class="form-row"><span>공부한 날</span><div style="display:flex;gap:8px;align-items:center"><input type="date" id="f_date"><label style="font-size:14px"><input type="checkbox" id="f_pub" checked> 공개</label></div></div>
+        <textarea id="f_body" spellcheck="false"></textarea>
+        <div class="w-row"><button class="primary" id="btnSave">저장</button><button id="btnDownload">.md로 내려받기</button><button id="btnDelete">삭제</button><span id="saveMsg" style="font-size:13px"></span></div>
+        <details style="font-size:13.5px;color:var(--text-2);margin-top:8px"><summary>글쓰기 규칙</summary>
+          <ul>
+            <li>수식: <code>$a^2$</code>, 가운데 정렬 수식: <code>$$ ... $$</code></li>
+            <li>상자: <code>:::eq 수식 읽기</code> … <code>:::</code> (종류: eq, terms, more, page, key, note)</li>
+            <li>위젯: <code>[[widget:이름]]</code> — 이름 목록: <span id="wlist"></span></li>
+          </ul>
+        </details>
+      </div>
+      <div><div class="w-title">미리보기</div><div class="preview article" id="preview"></div></div>
+    </div>
+  </div>
+</div>
+<script>
+(function () {
+  const cfg = window.DLS_CONFIG || {};
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => window.DLS_RENDER.escapeHtml(String(s == null ? "" : s));
+  $("wlist").textContent = Object.keys(window.DLW.registry).join(", ");
+  const TEMPLATE = ":::key 이 조각의 핵심 세 줄\n- \n- \n- \n:::\n\n## ① 쉬운 예로 먼저 보기\n\n\n## ② 노트로 읽기\n\n:::page 펼 곳\n이론 노트 **쪽**, \n:::\n\n\n:::terms\n| 용어 | 뜻 |\n| --- | --- |\n|  |  |\n:::\n\n## 더 알아보기\n\n:::more 제목\n\n:::\n\n## 정리\n\n- \n";
+  let lessons = [], current = null, timer = null;
+  const client = window.DLS_DATA.sb();
+  if (!client) {
+    $("setup").style.display = "block";
+    $("setup").innerHTML = '<div class="box-title">Supabase가 아직 연결되지 않았습니다</div><p>저장소의 <code>assets/js/config.js</code>에 SUPABASE_URL과 SUPABASE_ANON_KEY를 넣으면 이 페이지에서 로그인 후 강의를 추가·수정할 수 있습니다. 자세한 순서는 README의 "Supabase 연결" 부분을 보세요.</p><p>지금은 아래 편집기로 <b>미리보기와 .md 내려받기</b>만 할 수 있습니다.</p>';
+    $("app").style.display = "block";
+    $("btnSave").disabled = true; $("btnDelete").disabled = true;
+    fetch("data/lessons.json").then((r) => r.json()).then((j) => { lessons = j.lessons; renderList(); });
+  } else {
+    client.auth.getSession().then(({ data }) => (data.session ? onLogin(data.session) : showLogin()));
+    client.auth.onAuthStateChange((_e, session) => { if (!session) showLogin(); });
+  }
+  function showLogin() { $("login").style.display = "block"; $("app").style.display = "none"; $("logout").style.display = "none"; $("who").textContent = ""; }
+  $("btnLogin").onclick = async () => {
+    $("loginMsg").textContent = "";
+    const { data, error } = await client.auth.signInWithPassword({ email: $("email").value.trim(), password: $("pw").value });
+    if (error) { $("loginMsg").textContent = "로그인하지 못했습니다: " + error.message; return; }
+    onLogin(data.session);
+  };
+  $("logout").onclick = async () => { await client.auth.signOut(); showLogin(); };
+  async function onLogin(session) {
+    $("login").style.display = "none"; $("app").style.display = "block"; $("logout").style.display = "inline-block";
+    $("who").textContent = session.user.email;
+    const { data } = await client.from("admins").select("user_id").eq("user_id", session.user.id).maybeSingle();
+    if (!data) {
+      $("notAdmin").style.display = "block";
+      $("notAdmin").innerHTML = '<div class="box-title">관리자로 등록되지 않은 계정입니다</div><p>Supabase SQL Editor에서 아래 한 줄을 실행하면 이 계정으로 저장할 수 있습니다.</p><pre class="w-mono">insert into public.admins (user_id) values (\'' + esc(session.user.id) + "');</pre>";
+    } else $("notAdmin").style.display = "none";
+    load();
+  }
+  async function load() {
+    const { data, error } = await client.from("lessons").select("*").order("order_index");
+    if (error) { $("list").innerHTML = '<p class="loading">' + esc(error.message) + "</p>"; return; }
+    lessons = data; renderList();
+  }
+  function renderList() {
+    $("list").innerHTML = lessons.map((l) => '<a href="#" data-slug="' + esc(l.slug) + '"' + (current && current.slug === l.slug ? ' class="active"' : "") + '><span class="slug">' + esc(l.slug) + "</span> " + esc(l.title) + (l.published === false ? " (비공개)" : "") + "</a>").join("");
+    $("list").querySelectorAll("a").forEach((a) => (a.onclick = (e) => { e.preventDefault(); open(lessons.find((l) => l.slug === a.dataset.slug)); }));
+    if (!current && lessons.length) open(lessons[lessons.length - 1]);
+  }
+  function open(l) {
+    current = l;
+    $("f_slug").value = l.slug || ""; $("f_chapter").value = l.chapter || ""; $("f_order").value = l.order_index || "";
+    $("f_title").value = l.title || ""; $("f_summary").value = l.summary || ""; $("f_pages").value = l.note_pages || "";
+    $("f_date").value = l.study_date || ""; $("f_pub").checked = l.published !== false; $("f_body").value = l.body_md || "";
+    $("saveMsg").textContent = ""; preview(); renderList();
+  }
+  function preview() { window.DLS_RENDER.render($("f_body").value, $("preview")); }
+  $("f_body").addEventListener("input", () => { clearTimeout(timer); timer = setTimeout(preview, 400); });
+  $("btnNew").onclick = () => {
+    const last = lessons[lessons.length - 1];
+    open({ slug: "", chapter: last ? last.chapter : 1, order_index: last ? last.order_index + 1 : 101, title: "", summary: "", note_pages: "", study_date: new Date().toISOString().slice(0, 10), published: true, body_md: TEMPLATE });
+  };
+  $("btnReload").onclick = () => client ? load() : null;
+  function formData() {
+    return { slug: $("f_slug").value.trim(), chapter: +$("f_chapter").value, order_index: +$("f_order").value, title: $("f_title").value.trim(), summary: $("f_summary").value.trim(), note_pages: $("f_pages").value.trim(), study_date: $("f_date").value || null, published: $("f_pub").checked, body_md: $("f_body").value };
+  }
+  $("btnSave").onclick = async () => {
+    const d = formData();
+    if (!d.slug || !d.chapter || !d.order_index || !d.title) { $("saveMsg").textContent = "slug, 장, 순서, 제목을 채워 주세요."; $("saveMsg").style.color = "var(--coral)"; return; }
+    const { error } = await client.from("lessons").upsert(d, { onConflict: "slug" });
+    $("saveMsg").textContent = error ? "저장하지 못했습니다: " + error.message : "저장했습니다 (" + new Date().toLocaleTimeString() + ")";
+    $("saveMsg").style.color = error ? "var(--coral)" : "var(--teal)";
+    if (!error) { current = d; load(); }
+  };
+  $("btnDelete").onclick = async () => {
+    const slug = $("f_slug").value.trim();
+    if (!slug || !confirm(slug + " 조각을 삭제할까요? 되돌릴 수 없습니다.")) return;
+    const { error } = await client.from("lessons").delete().eq("slug", slug);
+    $("saveMsg").textContent = error ? "삭제하지 못했습니다: " + error.message : "삭제했습니다";
+    if (!error) { current = null; load(); }
+  };
+  $("btnDownload").onclick = () => {
+    const d = formData();
+    const md = "---\nslug: " + d.slug + "\nchapter: " + d.chapter + "\norder: " + d.order_index + "\ntitle: " + d.title + "\nsummary: " + d.summary + "\nnote_pages: " + d.note_pages + "\nstudy_date: " + (d.study_date || "") + (d.published ? "" : "\npublished: false") + "\n---\n" + d.body_md;
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([md], { type: "text/markdown" }));
+    a.download = (d.slug || "lesson") + ".md"; a.click();
+  };
+})();
+</script>
+</body>
+</html>
