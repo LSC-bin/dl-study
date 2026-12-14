@@ -1,4 +1,4 @@
-// 3장 위젯: 2층 신경망 계산, ReLU 접기, 매개변수 세기, 특이값 분해 단계, 나선과 선형 변환
+// 3장 위젯: 2층 신경망 계산, ReLU 접기, 매개변수 세기, 특이값 분해 단계, 나선과 선형 변환, 소프트맥스와 교차 엔트로피, 온도
 (function () {
   const { register, h, s, svg, slider, stat, msg, num, title, COLORS } = window.DLW;
   // 3장 공통 예제 (3장 내내 같은 숫자를 씀)
@@ -269,5 +269,97 @@
       h("button", { onclick: () => to([[1, 0], [0, 1]], "원래 나선입니다. 파랑·주황·초록 세 클래스가 바람개비처럼 감겨 있습니다.") }, "원래대로")), root, m);
     m.set("원래 나선입니다. 파랑·주황·초록 세 클래스가 바람개비처럼 감겨 있습니다. 단추를 눌러 행렬을 곱해 보세요.");
     draw();
+  });
+
+  // ---------- 3-3 소프트맥스와 교차 엔트로피 ----------
+  const CLS = [COLORS.blue, COLORS.coral, COLORS.teal];
+  const softmax = (sc, T) => { const t = T || 1, mx = Math.max(...sc.map((v) => v / t)), e = sc.map((v) => Math.exp(v / t - mx)), z = e.reduce((a, b) => a + b, 0); return e.map((v) => v / z); };
+  window.DLW.softmax = softmax;
+
+  register("softmax-flow", (el) => {
+    title(el, "점수 s → e^s (양수로) → ÷ 합 (합이 1인 확률) → 손실 −log(정답 확률)");
+    const st = { s: [0.3, 1.5, 0.9], c: 2 };
+    const root = svg(680, 300, "소프트맥스와 교차 엔트로피");
+    const P = [[20, "① 점수 s (로짓)"], [190, "② e^s"], [360, "③ 확률 p = e^s ÷ 합"], [530, "④ 손실 −log p"]];
+    P.forEach(([x, t]) => root.append(s("text", { class: "th", x: x + 70, y: 22, "text-anchor": "middle" }, t)));
+    [[172, "e^s"], [342, "÷ 합"], [512, "정답만"]].forEach(([x, t]) => { root.append(s("text", { class: "ts", x: x + 6, y: 150, "text-anchor": "middle" }, t), s("path", { d: "M" + (x - 6) + " 160 L" + (x + 18) + " 160", stroke: "var(--text-3)", "stroke-width": 1.5, fill: "none" }), s("path", { d: "M" + (x + 13) + " 155 L" + (x + 18) + " 160 L" + (x + 13) + " 165", stroke: "var(--text-3)", "stroke-width": 1.5, fill: "none" })); });
+    const BASE = 250, H = 190;
+    [20, 190, 360].forEach((x) => root.append(s("text", { class: "ts", x: x + 82, y: 292, "text-anchor": "middle" }, "클래스 (★ = 정답)")));
+    const Ys = (v) => 175 - v * 26;
+    root.append(s("line", { x1: 25, y1: Ys(0), x2: 165, y2: Ys(0), class: "axis" }), s("line", { x1: 195, y1: BASE, x2: 335, y2: BASE, class: "axis" }), s("line", { x1: 365, y1: BASE, x2: 505, y2: BASE, class: "axis" }));
+    root.append(s("line", { x1: 365, y1: BASE - H, x2: 505, y2: BASE - H, class: "grid", "stroke-dasharray": "3 3" }), s("text", { class: "ts", x: 505, y: BASE - H - 5, "text-anchor": "end" }, "1"));
+    const mkBars = (x0) => [0, 1, 2].map((k) => { const r = s("rect", { x: x0 + 12 + k * 44, width: 32, rx: 3, fill: CLS[k] }); const t = s("text", { class: "ts", x: x0 + 28 + k * 44, "text-anchor": "middle" }); const l = s("text", { class: "ts", x: x0 + 28 + k * 44, y: 272, "text-anchor": "middle" }); root.append(r, t, l); return { r, t, l }; });
+    const B1 = mkBars(20), B2 = mkBars(190), B3 = mkBars(360);
+    // 손실 곡선
+    const LX = (p) => 540 + p * 125, LY = (l) => BASE - (Math.min(l, 4.7) / 4.7) * H;
+    let d = ""; for (let i = 1; i <= 100; i++) { const p = i / 100; d += (i === 1 ? "M" : "L") + LX(p).toFixed(1) + " " + LY(-Math.log(p)).toFixed(1); }
+    root.append(s("line", { x1: LX(0), y1: BASE, x2: LX(1), y2: BASE, class: "axis" }), s("line", { x1: LX(0), y1: BASE, x2: LX(0), y2: BASE - H, class: "axis" }));
+    root.append(s("path", { d, fill: "none", stroke: COLORS.purple, "stroke-width": 2 }));
+    root.append(s("text", { class: "ts", x: LX(0), y: 272, "text-anchor": "middle" }, "0"), s("text", { class: "ts", x: LX(1), y: 272, "text-anchor": "middle" }, "1"), s("text", { class: "ts", x: LX(0.5), y: 290, "text-anchor": "middle" }, "정답 확률 p_c"));
+    const lnV = s("line", { stroke: "var(--text-3)", "stroke-dasharray": "3 3" }), lnH = s("line", { stroke: "var(--text-3)", "stroke-dasharray": "3 3" });
+    const dot = s("circle", { r: 6, stroke: "var(--surface)", "stroke-width": 2 }), dl = s("text", { class: "th" });
+    root.append(lnV, lnH, dot, dl);
+    const calc = h("div", { class: "w-mono" });
+    const sSum = stat("확률의 합"), sP = stat("정답 확률 p_c"), sL = stat("손실 L = −log p_c");
+    const m = msg();
+    const f = (v, k) => num(v, k == null ? 3 : k);
+    const draw = () => {
+      const e = st.s.map(Math.exp), Z = e.reduce((a, b) => a + b, 0), p = e.map((v) => v / Z), L = -Math.log(p[st.c]);
+      const emax = Math.max(...e);
+      [0, 1, 2].forEach((k) => {
+        const y0 = Ys(0), y1 = Ys(st.s[k]);
+        B1[k].r.setAttribute("y", Math.min(y0, y1)); B1[k].r.setAttribute("height", Math.max(1, Math.abs(y1 - y0)));
+        B1[k].t.setAttribute("y", st.s[k] >= 0 ? y1 - 5 : y1 + 14); B1[k].t.textContent = f(st.s[k], 1);
+        const h2 = (e[k] / emax) * H * 0.92;
+        B2[k].r.setAttribute("y", BASE - h2); B2[k].r.setAttribute("height", Math.max(1, h2)); B2[k].t.setAttribute("y", BASE - h2 - 5); B2[k].t.textContent = f(e[k], 2);
+        const h3 = p[k] * H;
+        B3[k].r.setAttribute("y", BASE - h3); B3[k].r.setAttribute("height", Math.max(1, h3)); B3[k].t.setAttribute("y", BASE - h3 - 5); B3[k].t.textContent = f(p[k]);
+        [B1, B2, B3].forEach((B) => { B[k].l.textContent = (k + 1) + (k === st.c ? "★" : ""); B[k].r.setAttribute("opacity", k === st.c ? 1 : 0.55); });
+      });
+      const pc = p[st.c];
+      dot.setAttribute("cx", LX(pc)); dot.setAttribute("cy", LY(L)); dot.setAttribute("fill", CLS[st.c]);
+      lnV.setAttribute("x1", LX(pc)); lnV.setAttribute("x2", LX(pc)); lnV.setAttribute("y1", BASE); lnV.setAttribute("y2", LY(L));
+      lnH.setAttribute("x1", LX(0)); lnH.setAttribute("x2", LX(pc)); lnH.setAttribute("y1", LY(L)); lnH.setAttribute("y2", LY(L));
+      const right = LX(pc) > 590; dl.setAttribute("x", right ? LX(pc) - 10 : LX(pc) + 10); dl.setAttribute("text-anchor", right ? "end" : "start"); dl.setAttribute("y", LY(L) - 8); dl.textContent = "L = " + f(L);
+      sSum.set(f(p[0] + p[1] + p[2])); sP.set(f(pc)); sL.set(f(L));
+      calc.innerHTML = "② e^s = (" + e.map((v) => f(v)).join(", ") + "),  합 = " + f(Z) +
+        "<br>③ p = (" + e.map((v) => f(v)).join(", ") + ") ÷ " + f(Z) + " = (" + p.map((v) => f(v)).join(", ") + ")" +
+        "<br>④ L = −log p" + (st.c + 1) + " = −log " + f(pc) + " = " + f(L) +
+        "<br>&nbsp;&nbsp;&nbsp;또는 L = −s" + (st.c + 1) + " + log(합) = −" + f(st.s[st.c], 2).replace("−", "(−") + (st.s[st.c] < 0 ? ")" : "") + " + " + f(Math.log(Z)) + " = " + f(L);
+      const top = p.indexOf(Math.max(...p));
+      const ex = st.s[0] === 0.3 && st.s[1] === 1.5 && st.s[2] === 0.9 && st.c === 2;
+      m.set(ex ? "3장 예제입니다. 점수 1등은 클래스 2(확률 0.541)이고, 정답 클래스 3은 0.297밖에 받지 못했습니다. 그래서 손실이 1.215입니다. 무작위로 찍을 때(1.099)보다도 조금 나쁩니다. 3-4에서 이 손실을 줄이는 방향을 구합니다."
+        : Math.abs(st.s[0] - st.s[1]) < 1e-9 && Math.abs(st.s[1] - st.s[2]) < 1e-9 ? "점수가 모두 같으면 확률은 모두 1/3이고 손실은 log 3 ≈ 1.099입니다. 학습을 막 시작한 모델의 손실이 이 근처인지 보는 것으로 코드를 점검할 수 있습니다."
+        : top === st.c ? (pc > 0.9 ? "정답 클래스에 확률을 " + f(pc) + "나 주었습니다. 손실이 0에 가깝습니다." : "정답 클래스가 1등입니다. 확률 " + f(pc) + ", 손실 " + f(L) + ". 정답 점수를 더 올리면 손실은 0에 다가갑니다.")
+        : "정답이 아닌 클래스 " + (top + 1) + "이(가) 1등입니다. 정답 확률이 " + f(pc) + "라 손실이 " + f(L) + "입니다. 정답에 낮은 확률을 줄수록 손실은 빠르게 커집니다.");
+    };
+    const sl = [0, 1, 2].map((k) => slider("s" + "₁₂₃"[k] + " (클래스 " + (k + 1) + ")", -3, 4, 0.1, st.s[k], (v) => { st.s[k] = Math.round(v * 10) / 10; draw(); }));
+    const set = (sc, c) => { st.s = sc.slice(); if (c != null) st.c = c; sl.forEach((r, k) => r.set(st.s[k])); cbtn.forEach((b, i) => b.classList.toggle("primary", i === st.c)); draw(); };
+    const cbtn = [0, 1, 2].map((k) => h("button", { onclick: () => { st.c = k; cbtn.forEach((b, i) => b.classList.toggle("primary", i === k)); draw(); } }, "클래스 " + (k + 1)));
+    cbtn[2].classList.add("primary");
+    el.append(...sl, h("div", { class: "w-row" }, h("span", {}, "정답 레이블"), ...cbtn), root,
+      h("div", { class: "w-row" },
+        h("button", { onclick: () => set([0.3, 1.5, 0.9], 2) }, "3장 예제로"),
+        h("button", { onclick: () => set(st.s.map((v) => Math.round((v + 1) * 10) / 10)) }, "모든 점수 +1"),
+        h("button", { onclick: () => set([0, 0, 0]) }, "점수 모두 같게"),
+        h("button", { onclick: () => set([2, 1, 0], 0) }, "노트 예제 (2, 1, 0)")),
+      h("div", { class: "w-grid" }, sSum, sP, sL), calc, m);
+    draw();
+  });
+
+  // 3-3 더 알아보기: 온도로 소프트맥스를 날카롭게/부드럽게
+  register("softmax-temp", (el) => {
+    title(el, "p = softmax(s / T) · 3장 예제 점수 s = (0.3, 1.5, 0.9)");
+    const sc = [0.3, 1.5, 0.9];
+    const root = svg(680, 200, "소프트맥스 온도");
+    const bars = [0, 1, 2].map((k) => { const y = 30 + k * 55; root.append(s("text", { class: "ts", x: 90, y: y + 14, "text-anchor": "end", "dominant-baseline": "central" }, "클래스 " + (k + 1))); root.append(s("rect", { x: 100, y, width: 480, height: 28, rx: 4, fill: "var(--surface-2)" })); const r = s("rect", { x: 100, y, height: 28, rx: 4, fill: CLS[k] }); const t = s("text", { class: "th", y: y + 14, "dominant-baseline": "central" }); root.append(r, t); return { r, t }; });
+    const m = msg();
+    const draw = (T) => {
+      const p = softmax(sc, T);
+      bars.forEach((b, k) => { b.r.setAttribute("width", Math.max(1, p[k] * 480)); b.t.setAttribute("x", 100 + p[k] * 480 + 8); b.t.textContent = num(p[k], 3); });
+      m.set(T < 0.35 ? "T가 아주 작으면 1등 점수가 거의 모든 확률(" + num(p[1], 2) + ")을 가져갑니다. 그냥 '최댓값 고르기(max)'에 가까워집니다." : T < 0.95 ? "T가 1보다 작으면 점수 차이가 더 크게 벌어져 분포가 날카로워집니다." : T < 1.05 ? "T = 1이 보통의 소프트맥스입니다. 3장 예제 확률 (0.163, 0.541, 0.297)." : T < 3 ? "T가 1보다 크면 점수 차이가 줄어들어 분포가 부드러워집니다." : "T가 아주 크면 세 확률이 모두 1/3 쪽으로 다가갑니다. 모델이 '잘 모르겠다'고 말하는 셈입니다.");
+    };
+    el.append(slider("온도 T", 0.2, 5, 0.05, 1, draw, (v) => num(v, 2)), root, m);
+    draw(1);
   });
 })();
