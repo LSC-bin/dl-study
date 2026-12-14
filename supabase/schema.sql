@@ -9,8 +9,10 @@
 create table if not exists public.chapters (
   id integer primary key,
   title text not null,
-  summary text default ''
+  summary text default '',
+  planned integer                       -- 시리즈에 쓸 계획인 글 수 (모르면 비움)
 );
+alter table public.chapters add column if not exists planned integer;
 
 -- 2) 강의(조각) 본문
 create table if not exists public.lessons (
@@ -22,11 +24,14 @@ create table if not exists public.lessons (
   summary text default '',
   note_pages text default '',           -- 예: 13쪽 1절
   study_date date,                      -- 공부한 날 (공부 일지에 쓰임)
+  tags text[] not null default '{}',    -- 태그 (예: {ReLU,소프트맥스})
   published boolean not null default true,
   body_md text not null,                -- 본문 마크다운 (수식, :::상자, [[widget:이름]] 포함)
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
+-- 이미 표를 만든 뒤라면 태그 칸만 더한다
+alter table public.lessons add column if not exists tags text[] not null default '{}';
 create index if not exists lessons_order_idx on public.lessons (order_index);
 
 -- 3) 관리자 목록 (로그인한 본인 계정의 user id를 한 줄 넣으면 됨)

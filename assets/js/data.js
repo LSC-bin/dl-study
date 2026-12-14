@@ -22,7 +22,7 @@
       try {
         const [ch, ls] = await Promise.all([
           c.from("chapters").select("*").order("id"),
-          c.from("lessons").select("slug,chapter,order_index,title,summary,note_pages,study_date,published,body_md").order("order_index"),
+          c.from("lessons").select("slug,chapter,order_index,title,summary,note_pages,study_date,tags,published,body_md").order("order_index"),
         ]);
         if (ch.error) throw ch.error;
         if (ls.error) throw ls.error;

@@ -42,6 +42,7 @@
         <div class="form-row"><span>장 / 순서</span><div style="display:flex;gap:8px"><input type="number" id="f_chapter" style="width:80px"><input type="number" id="f_order" style="width:100px" placeholder="302"></div></div>
         <div class="form-row"><span>제목</span><input type="text" id="f_title"></div>
         <div class="form-row"><span>요약</span><input type="text" id="f_summary"></div>
+        <div class="form-row"><span>태그</span><input type="text" id="f_tags" placeholder="ReLU, 소프트맥스 (쉼표로 구분)"></div>
         <div class="form-row"><span>노트 위치</span><input type="text" id="f_pages" placeholder="13쪽 2절"></div>
         <div class="form-row"><span>공부한 날</span><div style="display:flex;gap:8px;align-items:center"><input type="date" id="f_date"><label style="font-size:14px"><input type="checkbox" id="f_pub" checked> 공개</label></div></div>
         <textarea id="f_body" spellcheck="false"></textarea>
@@ -108,7 +109,7 @@
   function open(l) {
     current = l;
     $("f_slug").value = l.slug || ""; $("f_chapter").value = l.chapter || ""; $("f_order").value = l.order_index || "";
-    $("f_title").value = l.title || ""; $("f_summary").value = l.summary || ""; $("f_pages").value = l.note_pages || "";
+    $("f_title").value = l.title || ""; $("f_summary").value = l.summary || ""; $("f_pages").value = l.note_pages || ""; $("f_tags").value = (l.tags || []).join(", ");
     $("f_date").value = l.study_date || ""; $("f_pub").checked = l.published !== false; $("f_body").value = l.body_md || "";
     $("saveMsg").textContent = ""; preview(); renderList();
   }
@@ -116,11 +117,11 @@
   $("f_body").addEventListener("input", () => { clearTimeout(timer); timer = setTimeout(preview, 400); });
   $("btnNew").onclick = () => {
     const last = lessons[lessons.length - 1];
-    open({ slug: "", chapter: last ? last.chapter : 1, order_index: last ? last.order_index + 1 : 101, title: "", summary: "", note_pages: "", study_date: new Date().toISOString().slice(0, 10), published: true, body_md: TEMPLATE });
+    open({ slug: "", chapter: last ? last.chapter : 1, order_index: last ? last.order_index + 1 : 101, title: "", summary: "", note_pages: "", tags: [], study_date: new Date().toISOString().slice(0, 10), published: true, body_md: TEMPLATE });
   };
   $("btnReload").onclick = () => client ? load() : null;
   function formData() {
-    return { slug: $("f_slug").value.trim(), chapter: +$("f_chapter").value, order_index: +$("f_order").value, title: $("f_title").value.trim(), summary: $("f_summary").value.trim(), note_pages: $("f_pages").value.trim(), study_date: $("f_date").value || null, published: $("f_pub").checked, body_md: $("f_body").value };
+    return { slug: $("f_slug").value.trim(), chapter: +$("f_chapter").value, order_index: +$("f_order").value, title: $("f_title").value.trim(), summary: $("f_summary").value.trim(), note_pages: $("f_pages").value.trim(), tags: $("f_tags").value.split(",").map((t) => t.trim()).filter(Boolean), study_date: $("f_date").value || null, published: $("f_pub").checked, body_md: $("f_body").value };
   }
   $("btnSave").onclick = async () => {
     const d = formData();
@@ -139,7 +140,7 @@
   };
   $("btnDownload").onclick = () => {
     const d = formData();
-    const md = "---\nslug: " + d.slug + "\nchapter: " + d.chapter + "\norder: " + d.order_index + "\ntitle: " + d.title + "\nsummary: " + d.summary + "\nnote_pages: " + d.note_pages + "\nstudy_date: " + (d.study_date || "") + (d.published ? "" : "\npublished: false") + "\n---\n" + d.body_md;
+    const md = "---\nslug: " + d.slug + "\nchapter: " + d.chapter + "\norder: " + d.order_index + "\ntitle: " + d.title + "\nsummary: " + d.summary + "\nnote_pages: " + d.note_pages + "\nstudy_date: " + (d.study_date || "") + "\ntags: " + d.tags.join(", ") + (d.published ? "" : "\npublished: false") + "\n---\n" + d.body_md;
     const a = document.createElement("a");
     a.href = URL.createObjectURL(new Blob([md], { type: "text/markdown" }));
     a.download = (d.slug || "lesson") + ".md"; a.click();

@@ -6,4 +6,6 @@ window.DLS_CONFIG = {
   SUPABASE_URL: "",
   SUPABASE_ANON_KEY: "",
   SITE_TITLE: "딥러닝 공부 노트",
+  // 댓글(giscus): https://giscus.app 에서 저장소를 넣으면 나오는 값. 비워 두면 댓글 칸이 "연결 전"으로 보인다.
+  GISCUS: { repo: "LSC-bin/dl-study", repoId: "R_kgDOWSamgA", category: "Announcements", categoryId: "DIC_kwDOWSamgM4DNZ5f" },
 };

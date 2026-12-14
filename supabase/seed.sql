@@ -2,25 +2,25 @@
 -- Supabase 대시보드 → SQL Editor 에 붙여 넣고 Run.
 -- 같은 slug가 있으면 내용을 새로 덮어씁니다.
 
-insert into public.chapters (id, title, summary) values
-  (1, $md$인공 뉴런과 논리 게이트$md$, $md$뉴런 하나가 직선 하나라는 것에서 시작해, XOR의 벽과 층 쌓기, 퍼셉트론 학습, 활성화 함수까지.$md$),
-  (2, $md$머신러닝의 종류와 학습의 목표$md$, $md$손실 함수로 무엇을 줄일지 정하고, 과적합을 피하며, 데이터를 나눠 쓰는 법. 딥러닝의 핵심인 표현 학습.$md$),
-  (3, $md$신경망 분류와 소프트맥스$md$, $md$나선 데이터를 2층 신경망으로 분류하며 행렬, ReLU, 소프트맥스, 교차 엔트로피, 기울기를 차근차근.$md$),
-  (4, $md$경사하강법과 역전파$md$, null),
-  (5, $md$합성곱 신경망(CNN)$md$, null),
-  (6, $md$순환 신경망(RNN)과 LSTM$md$, null),
-  (7, $md$생성 모델: 오토인코더, VAE, GAN$md$, null),
-  (8, $md$정규화$md$, null),
-  (9, $md$최적화 알고리즘$md$, null),
-  (10, $md$베이지안 신경망과 불확실성$md$, null),
-  (11, $md$제어와 월드 모델$md$, null),
-  (12, $md$어텐션과 트랜스포머$md$, null),
-  (13, $md$그래프 신경망(GCN)$md$, null),
-  (14, $md$에너지 기반 모델(EBM)$md$, null),
-  (15, $md$자기지도 학습과 JEPA$md$, null)
-on conflict (id) do update set title = excluded.title, summary = excluded.summary;
+insert into public.chapters (id, title, summary, planned) values
+  (1, $md$인공 뉴런과 논리 게이트$md$, $md$뉴런 하나가 직선 하나라는 것에서 시작해, XOR의 벽과 층 쌓기, 퍼셉트론 학습, 활성화 함수까지.$md$, 6),
+  (2, $md$머신러닝의 종류와 학습의 목표$md$, $md$손실 함수로 무엇을 줄일지 정하고, 과적합을 피하며, 데이터를 나눠 쓰는 법. 딥러닝의 핵심인 표현 학습.$md$, 4),
+  (3, $md$신경망 분류와 소프트맥스$md$, $md$나선 데이터를 2층 신경망으로 분류하며 행렬, ReLU, 소프트맥스, 교차 엔트로피, 기울기를 차근차근.$md$, 5),
+  (4, $md$경사하강법과 역전파$md$, null, null),
+  (5, $md$합성곱 신경망(CNN)$md$, null, null),
+  (6, $md$순환 신경망(RNN)과 LSTM$md$, null, null),
+  (7, $md$생성 모델: 오토인코더, VAE, GAN$md$, null, null),
+  (8, $md$정규화$md$, null, null),
+  (9, $md$최적화 알고리즘$md$, null, null),
+  (10, $md$베이지안 신경망과 불확실성$md$, null, null),
+  (11, $md$제어와 월드 모델$md$, null, null),
+  (12, $md$어텐션과 트랜스포머$md$, null, null),
+  (13, $md$그래프 신경망(GCN)$md$, null, null),
+  (14, $md$에너지 기반 모델(EBM)$md$, null, null),
+  (15, $md$자기지도 학습과 JEPA$md$, null, null)
+on conflict (id) do update set title = excluded.title, summary = excluded.summary, planned = excluded.planned;
 
-insert into public.lessons (slug, chapter, order_index, title, summary, note_pages, study_date, published, body_md) values (
+insert into public.lessons (slug, chapter, order_index, title, summary, note_pages, study_date, tags, published, body_md) values (
   $md$1-1$md$,
   1,
   101,
@@ -28,6 +28,7 @@ insert into public.lessons (slug, chapter, order_index, title, summary, note_pag
   $md$뉴런은 입력에 가중치를 곱해 더하고(z), 그 값이 0 이상이면 켜지는 장치입니다. 2차원에서 뉴런은 평면에 직선 하나를 긋는 것과 같습니다.$md$,
   $md$6쪽 1절$md$,
   '2026-12-11',
+  array[$md$인공 뉴런$md$, $md$가중치와 편향$md$, $md$선형 분리$md$]::text[],
   true,
   $md$:::key 이 조각의 핵심 세 줄
 - 뉴런 = **가중합** $z = w_1x_1 + w_2x_2 + b$ 를 계산하고, **활성화 함수**로 출력을 정하는 장치
@@ -140,9 +141,9 @@ $z$ 값은 "직선에서 얼마나 떨어져 있는가"에 비례합니다. 정�
 - 2차원에서 뉴런은 직선 하나이고, $\boldsymbol{w}$가 방향을, $b$가 위치를 정합니다.
 - 다음 1-2에서는 이 직선을 잘 놓아서 AND, OR 같은 논리 게이트를 만들어 봅니다.
 $md$
-) on conflict (slug) do update set chapter = excluded.chapter, order_index = excluded.order_index, title = excluded.title, summary = excluded.summary, note_pages = excluded.note_pages, study_date = excluded.study_date, published = excluded.published, body_md = excluded.body_md;
+) on conflict (slug) do update set chapter = excluded.chapter, order_index = excluded.order_index, title = excluded.title, summary = excluded.summary, note_pages = excluded.note_pages, study_date = excluded.study_date, tags = excluded.tags, published = excluded.published, body_md = excluded.body_md;
 
-insert into public.lessons (slug, chapter, order_index, title, summary, note_pages, study_date, published, body_md) values (
+insert into public.lessons (slug, chapter, order_index, title, summary, note_pages, study_date, tags, published, body_md) values (
   $md$1-2$md$,
   1,
   102,
@@ -150,6 +151,7 @@ insert into public.lessons (slug, chapter, order_index, title, summary, note_pag
   $md$가중치와 편향을 잘 고르면 뉴런 하나가 AND, OR, NAND, NOT이 됩니다. 이 게이트들은 모두 직선 하나로 0과 1을 나눌 수 있기 때문입니다.$md$,
   $md$6~7쪽 2절, 그림 1-1$md$,
   '2026-12-11',
+  array[$md$인공 뉴런$md$, $md$논리 게이트$md$]::text[],
   true,
   $md$:::key 이 조각의 핵심 세 줄
 - 논리 게이트는 0/1 입력 네 가지에 0/1을 정해 주는 규칙(진리표)이다
@@ -235,9 +237,9 @@ NAND는 **만능 게이트**라고 불립니다. NAND만 여러 개 이어 붙�
 - AND와 OR은 문턱(편향)만 다르고, NAND는 AND의 부호를 모두 뒤집은 것입니다.
 - 다음 1-3에서는 직선 하나로는 절대 안 되는 XOR을 만납니다.
 $md$
-) on conflict (slug) do update set chapter = excluded.chapter, order_index = excluded.order_index, title = excluded.title, summary = excluded.summary, note_pages = excluded.note_pages, study_date = excluded.study_date, published = excluded.published, body_md = excluded.body_md;
+) on conflict (slug) do update set chapter = excluded.chapter, order_index = excluded.order_index, title = excluded.title, summary = excluded.summary, note_pages = excluded.note_pages, study_date = excluded.study_date, tags = excluded.tags, published = excluded.published, body_md = excluded.body_md;
 
-insert into public.lessons (slug, chapter, order_index, title, summary, note_pages, study_date, published, body_md) values (
+insert into public.lessons (slug, chapter, order_index, title, summary, note_pages, study_date, tags, published, body_md) values (
   $md$1-3$md$,
   1,
   103,
@@ -245,6 +247,7 @@ insert into public.lessons (slug, chapter, order_index, title, summary, note_pag
   $md$XOR은 같은 레이블끼리 대각선으로 엇갈려 있어서 어떤 직선으로도 나눌 수 없습니다. 진리표를 부등식 네 개로 바꾸면 모순이 생기는 것으로 증명합니다.$md$,
   $md$7쪽 3절$md$,
   '2026-12-11',
+  array[$md$XOR$md$, $md$선형 분리$md$]::text[],
   true,
   $md$:::key 이 조각의 핵심 세 줄
 - XOR은 두 입력이 **다를 때만** 1 (계단 조명 스위치)
@@ -331,9 +334,9 @@ $$
 - 진리표를 부등식으로 바꾸면 ②+③과 ①이 ④와 정면으로 부딪쳐, 어떤 $w_1, w_2, b$로도 불가능합니다.
 - 다음 1-4: 뉴런 하나로 안 되면 **층을 쌓으면** 됩니다.
 $md$
-) on conflict (slug) do update set chapter = excluded.chapter, order_index = excluded.order_index, title = excluded.title, summary = excluded.summary, note_pages = excluded.note_pages, study_date = excluded.study_date, published = excluded.published, body_md = excluded.body_md;
+) on conflict (slug) do update set chapter = excluded.chapter, order_index = excluded.order_index, title = excluded.title, summary = excluded.summary, note_pages = excluded.note_pages, study_date = excluded.study_date, tags = excluded.tags, published = excluded.published, body_md = excluded.body_md;
 
-insert into public.lessons (slug, chapter, order_index, title, summary, note_pages, study_date, published, body_md) values (
+insert into public.lessons (slug, chapter, order_index, title, summary, note_pages, study_date, tags, published, body_md) values (
   $md$1-4$md$,
   1,
   104,
@@ -341,6 +344,7 @@ insert into public.lessons (slug, chapter, order_index, title, summary, note_pag
   $md$XOR = AND(OR, NAND). 은닉층의 OR·NAND 뉴런이 점들을 새 좌표로 옮기면, 그 공간에서는 직선 하나로 나뉩니다. "층을 쌓으면 공간이 바뀌고, 바뀐 공간에서 문제가 쉬워진다."$md$,
   $md$7쪽 3절 마지막 문단$md$,
   '2026-12-11',
+  array[$md$XOR$md$, $md$은닉층$md$, $md$표현 학습$md$]::text[],
   true,
   $md$:::key 이 조각의 핵심 세 줄
 - XOR = AND(OR, NAND): "적어도 하나" 그리고 "둘 다는 아님"
@@ -435,9 +439,9 @@ SVM 같은 고전 방법은 "커널 트릭"으로 데이터를 더 높은 차원
 - 은닉층은 공간을 바꾸고, 바뀐 공간에서는 직선 하나로 충분합니다.
 - 다음 1-5: 가중치를 사람이 아니라 데이터로 정하는 첫 방법, 퍼셉트론 학습 규칙.
 $md$
-) on conflict (slug) do update set chapter = excluded.chapter, order_index = excluded.order_index, title = excluded.title, summary = excluded.summary, note_pages = excluded.note_pages, study_date = excluded.study_date, published = excluded.published, body_md = excluded.body_md;
+) on conflict (slug) do update set chapter = excluded.chapter, order_index = excluded.order_index, title = excluded.title, summary = excluded.summary, note_pages = excluded.note_pages, study_date = excluded.study_date, tags = excluded.tags, published = excluded.published, body_md = excluded.body_md;
 
-insert into public.lessons (slug, chapter, order_index, title, summary, note_pages, study_date, published, body_md) values (
+insert into public.lessons (slug, chapter, order_index, title, summary, note_pages, study_date, tags, published, body_md) values (
   $md$1-5$md$,
   1,
   105,
@@ -445,6 +449,7 @@ insert into public.lessons (slug, chapter, order_index, title, summary, note_pag
   $md$가중치 0에서 시작해 틀릴 때마다 "오차 × 입력 × 학습률"만큼 고칩니다. 선형 분리 가능한 데이터면 반드시 수렴하고, XOR이면 영원히 흔들립니다.$md$,
   $md$8쪽 4절$md$,
   '2026-12-11',
+  array[$md$퍼셉트론$md$, $md$학습률$md$]::text[],
   true,
   $md$:::key 이 조각의 핵심 세 줄
 - 맞으면 그대로, 틀리면 $\boldsymbol{w} \leftarrow \boldsymbol{w} + \eta(t - y)\boldsymbol{x}$, $b \leftarrow b + \eta(t - y)$
@@ -540,9 +545,9 @@ $$
 - 관여한 가중치만 고치고, 맞으면 그대로 둡니다.
 - 은닉층은 정답이 없어서 이 규칙으로 못 고칩니다 → 다음 1-6에서 해결의 실마리.
 $md$
-) on conflict (slug) do update set chapter = excluded.chapter, order_index = excluded.order_index, title = excluded.title, summary = excluded.summary, note_pages = excluded.note_pages, study_date = excluded.study_date, published = excluded.published, body_md = excluded.body_md;
+) on conflict (slug) do update set chapter = excluded.chapter, order_index = excluded.order_index, title = excluded.title, summary = excluded.summary, note_pages = excluded.note_pages, study_date = excluded.study_date, tags = excluded.tags, published = excluded.published, body_md = excluded.body_md;
 
-insert into public.lessons (slug, chapter, order_index, title, summary, note_pages, study_date, published, body_md) values (
+insert into public.lessons (slug, chapter, order_index, title, summary, note_pages, study_date, tags, published, body_md) values (
   $md$1-6$md$,
   1,
   106,
@@ -550,6 +555,7 @@ insert into public.lessons (slug, chapter, order_index, title, summary, note_pag
   $md$은닉층을 학습시키려면 "가중치를 조금 바꾸면 오차가 얼마나 변하나"(기울기)가 필요합니다. 계단 함수는 기울기가 0이라 신호를 끊으므로, 시그모이드·tanh·ReLU 같은 미분 가능한 함수를 씁니다.$md$,
   $md$8~9쪽 5절, 그림 1-2$md$,
   '2026-12-11',
+  array[$md$활성화 함수$md$, $md$기울기$md$, $md$ReLU$md$]::text[],
   true,
   $md$:::key 이 조각의 핵심 세 줄
 - 경사하강법은 "발밑 기울기"를 느끼며 내려가는 것. 계단 위에서는 기울기가 0이라 방향을 모른다
@@ -640,9 +646,9 @@ ReLU 뉴런이 어떤 입력에도 $z < 0$이 되면 출력도 기울기도 0이
 | 1-5 | 퍼셉트론 규칙: 틀리면 고친다 | 정답 없는 은닉층은? |
 | 1-6 | 매끄러운 활성화로 기울기 전달 | 기울기를 실제로 계산하려면? → 4장 |
 $md$
-) on conflict (slug) do update set chapter = excluded.chapter, order_index = excluded.order_index, title = excluded.title, summary = excluded.summary, note_pages = excluded.note_pages, study_date = excluded.study_date, published = excluded.published, body_md = excluded.body_md;
+) on conflict (slug) do update set chapter = excluded.chapter, order_index = excluded.order_index, title = excluded.title, summary = excluded.summary, note_pages = excluded.note_pages, study_date = excluded.study_date, tags = excluded.tags, published = excluded.published, body_md = excluded.body_md;
 
-insert into public.lessons (slug, chapter, order_index, title, summary, note_pages, study_date, published, body_md) values (
+insert into public.lessons (slug, chapter, order_index, title, summary, note_pages, study_date, tags, published, body_md) values (
   $md$2-1$md$,
   2,
   201,
@@ -650,6 +656,7 @@ insert into public.lessons (slug, chapter, order_index, title, summary, note_pag
   $md$머신러닝은 손잡이 θ를 데이터에 맞게 고르는 일입니다. 학습 방식 다섯 가지는 "무엇을 맞추느냐", 즉 손실 함수만 다릅니다. 평균제곱오차와 교차 엔트로피를 직접 만져 봅니다.$md$,
   $md$10쪽 1절$md$,
   '2026-12-11',
+  array[$md$손실 함수$md$, $md$교차 엔트로피$md$]::text[],
   true,
   $md$:::key 이 조각의 핵심 세 줄
 - 머신러닝 = 함수 $f_{\boldsymbol{\theta}}$의 매개변수 $\boldsymbol{\theta}$를 데이터에 맞춰 고르는 일
@@ -758,9 +765,9 @@ insert into public.lessons (slug, chapter, order_index, title, summary, note_pag
 - 학습 방식 다섯 가지는 손실 함수만 다릅니다.
 - 다음 2-2: 가진 데이터에서 손실을 줄이면, 처음 보는 데이터에서도 줄어들까?
 $md$
-) on conflict (slug) do update set chapter = excluded.chapter, order_index = excluded.order_index, title = excluded.title, summary = excluded.summary, note_pages = excluded.note_pages, study_date = excluded.study_date, published = excluded.published, body_md = excluded.body_md;
+) on conflict (slug) do update set chapter = excluded.chapter, order_index = excluded.order_index, title = excluded.title, summary = excluded.summary, note_pages = excluded.note_pages, study_date = excluded.study_date, tags = excluded.tags, published = excluded.published, body_md = excluded.body_md;
 
-insert into public.lessons (slug, chapter, order_index, title, summary, note_pages, study_date, published, body_md) values (
+insert into public.lessons (slug, chapter, order_index, title, summary, note_pages, study_date, tags, published, body_md) values (
   $md$2-2$md$,
   2,
   202,
@@ -768,6 +775,7 @@ insert into public.lessons (slug, chapter, order_index, title, summary, note_pag
   $md$진짜 목표는 처음 보는 데이터의 손실(기대 위험 R)이지만 계산할 수 없어서, 가진 데이터의 평균(경험적 위험 R̂)을 줄입니다. 둘이 벌어지면 과적합입니다.$md$,
   $md$11쪽 2절$md$,
   '2026-12-11',
+  array[$md$과적합$md$, $md$손실 함수$md$]::text[],
   true,
   $md$:::key 이 조각의 핵심 세 줄
 - 기대 위험 $R$ = 진짜 실력(모든 데이터의 평균 손실), 경험적 위험 $\hat{R}$ = 기출문제집 점수
@@ -862,9 +870,9 @@ $$
 - 둘이 벌어지면 과적합, 그 차이가 일반화 오차입니다.
 - 다음 2-3: 위젯에서는 "진짜 시험지"를 미리 보고 3차를 골랐습니다. 실제로는 어떻게 고를까?
 $md$
-) on conflict (slug) do update set chapter = excluded.chapter, order_index = excluded.order_index, title = excluded.title, summary = excluded.summary, note_pages = excluded.note_pages, study_date = excluded.study_date, published = excluded.published, body_md = excluded.body_md;
+) on conflict (slug) do update set chapter = excluded.chapter, order_index = excluded.order_index, title = excluded.title, summary = excluded.summary, note_pages = excluded.note_pages, study_date = excluded.study_date, tags = excluded.tags, published = excluded.published, body_md = excluded.body_md;
 
-insert into public.lessons (slug, chapter, order_index, title, summary, note_pages, study_date, published, body_md) values (
+insert into public.lessons (slug, chapter, order_index, title, summary, note_pages, study_date, tags, published, body_md) values (
   $md$2-3$md$,
   2,
   203,
@@ -872,6 +880,7 @@ insert into public.lessons (slug, chapter, order_index, title, summary, note_pag
   $md$학습 데이터로 매개변수를, 검증 데이터로 하이퍼파라미터를 고르고, 테스트 데이터는 마지막에 한 번만 씁니다. 테스트 점수를 보며 고르면 실력 없이도 점수가 부풀려집니다.$md$,
   $md$11쪽 3절$md$,
   '2026-12-11',
+  array[$md$데이터 분할$md$, $md$하이퍼파라미터$md$, $md$과적합$md$]::text[],
   true,
   $md$:::key 이 조각의 핵심 세 줄
 - 매개변수는 "답"(학습 데이터로), 하이퍼파라미터는 "공부 방법"(검증 데이터로)
@@ -950,9 +959,9 @@ insert into public.lessons (slug, chapter, order_index, title, summary, note_pag
 - 테스트 점수를 보며 고르기만 해도 실력 없이 점수가 부풀려집니다.
 - 다음 2-4: 딥러닝이 다른 머신러닝과 결정적으로 다른 점, 표현 학습.
 $md$
-) on conflict (slug) do update set chapter = excluded.chapter, order_index = excluded.order_index, title = excluded.title, summary = excluded.summary, note_pages = excluded.note_pages, study_date = excluded.study_date, published = excluded.published, body_md = excluded.body_md;
+) on conflict (slug) do update set chapter = excluded.chapter, order_index = excluded.order_index, title = excluded.title, summary = excluded.summary, note_pages = excluded.note_pages, study_date = excluded.study_date, tags = excluded.tags, published = excluded.published, body_md = excluded.body_md;
 
-insert into public.lessons (slug, chapter, order_index, title, summary, note_pages, study_date, published, body_md) values (
+insert into public.lessons (slug, chapter, order_index, title, summary, note_pages, study_date, tags, published, body_md) values (
   $md$2-4$md$,
   2,
   204,
@@ -960,6 +969,7 @@ insert into public.lessons (slug, chapter, order_index, title, summary, note_pag
   $md$얕은 학습은 사람이 설계한 특징을 받아 분류만 학습합니다. 딥러닝은 특징을 뽑는 단계까지 데이터로 배우고, 층마다 픽셀 → 선 → 모양 → 물체로 표현이 추상적으로 바뀝니다.$md$,
   $md$12쪽 4절$md$,
   '2026-12-11',
+  array[$md$표현 학습$md$, $md$은닉층$md$]::text[],
   true,
   $md$:::key 이 조각의 핵심 세 줄
 - 특징 = 문제를 쉽게 만드는 값. 사람이 궁리해 만드는 것이 특징 공학
@@ -1051,9 +1061,9 @@ $$
 
 **3장으로 가는 다리:** 1-4 은닉층이 공간을 바꾼다 → 나선 데이터 / 1-6 ReLU → 3장 은닉층 / 2-1 $-\log p$ → 소프트맥스가 $p$를 만든다 / 2-4 표현 → 은닉층 $\boldsymbol{h}$.
 $md$
-) on conflict (slug) do update set chapter = excluded.chapter, order_index = excluded.order_index, title = excluded.title, summary = excluded.summary, note_pages = excluded.note_pages, study_date = excluded.study_date, published = excluded.published, body_md = excluded.body_md;
+) on conflict (slug) do update set chapter = excluded.chapter, order_index = excluded.order_index, title = excluded.title, summary = excluded.summary, note_pages = excluded.note_pages, study_date = excluded.study_date, tags = excluded.tags, published = excluded.published, body_md = excluded.body_md;
 
-insert into public.lessons (slug, chapter, order_index, title, summary, note_pages, study_date, published, body_md) values (
+insert into public.lessons (slug, chapter, order_index, title, summary, note_pages, study_date, tags, published, body_md) values (
   $md$3-1$md$,
   3,
   301,
@@ -1061,6 +1071,7 @@ insert into public.lessons (slug, chapter, order_index, title, summary, note_pag
   $md$3장의 신경망은 1-4 XOR 신경망을 키운 것입니다. 행렬은 뉴런들의 가중치를 줄 세운 표이고, ReLU는 평면을 접으며, 출력 점수(로짓)는 소프트맥스로 확률이 됩니다.$md$,
   $md$13쪽 1절$md$,
   '2026-12-11',
+  array[$md$행렬$md$, $md$ReLU$md$, $md$소프트맥스$md$, $md$은닉층$md$]::text[],
   true,
   $md$:::key 이 조각의 핵심 세 줄
 - $\boldsymbol{h} = \text{ReLU}(W_h\boldsymbol{x} + \boldsymbol{b}_h)$, $\boldsymbol{s} = W_y\boldsymbol{h} + \boldsymbol{b}_y$, $\hat{\boldsymbol{y}} = \text{softmax}(\boldsymbol{s})$ — 왼쪽부터 계산 순서
@@ -1192,5 +1203,5 @@ ReLU는 "켜짐/꺼짐" 두 상태라서, 은닉 뉴런들의 켜짐 조합이 �
 - 예제 $(1, 2)$는 점수 $(0.3, 1.5, 0.9)$로 지금은 클래스 2라고 틀리게 답합니다.
 - 다음 3-2: 행렬 곱이 공간을 어떻게 바꾸는지 — 회전 → 늘이기 → 회전(특이값 분해).
 $md$
-) on conflict (slug) do update set chapter = excluded.chapter, order_index = excluded.order_index, title = excluded.title, summary = excluded.summary, note_pages = excluded.note_pages, study_date = excluded.study_date, published = excluded.published, body_md = excluded.body_md;
+) on conflict (slug) do update set chapter = excluded.chapter, order_index = excluded.order_index, title = excluded.title, summary = excluded.summary, note_pages = excluded.note_pages, study_date = excluded.study_date, tags = excluded.tags, published = excluded.published, body_md = excluded.body_md;
 

@@ -10,13 +10,18 @@ NYU 딥러닝 강좌(Yann LeCun · Alfredo Canziani) 이론 노트를 한 조각
 ## 폴더 구조
 
 ```
-index.html            홈: 진행 현황, 공부 일지, 장별 카드
-lesson.html           강의 한 조각 (?slug=3-1)
+index.html            블로그 홈: 최신 글 목록 + 사이드바(소개·시리즈·태그·공부 일지)
+                      ?tag=ReLU 태그로 걸러 보기, ?q=검색어 검색
+series.html           시리즈(장)별 진행률과 글 목록
+tags.html             태그 모음
+about.html            소개 (원고: content/about.md)
+lesson.html           글 한 편 (?slug=3-1): 시리즈 상자, 오른쪽 차례, 이전/다음 글, 댓글
 admin.html            관리: 로그인 후 강의 추가·수정·삭제, 미리보기
 assets/js/config.js   Supabase 주소와 공개 키 넣는 곳
 assets/js/widgets/    인터랙티브 위젯 (core, ch1, ch2, ch3 …)
 content/lessons/*.md  강의 원고 (머리말 + 마크다운)
-content/chapters.json 장 목록
+content/chapters.json 장 목록 (planned: 시리즈에 쓸 계획인 글 수)
+content/about.md      소개 쪽 원고
 data/lessons.json     자동 생성: 사이트 예비 데이터
 supabase/schema.sql   표·보안 정책 만들기 (한 번만 실행)
 supabase/seed.sql     자동 생성: 원고를 DB에 넣는 SQL
@@ -65,6 +70,7 @@ title: 행렬 곱은 공간을 어떻게 바꾸는가
 summary: 한두 문장 요약
 note_pages: 13쪽 2절
 study_date: 2026-12-12
+tags: 행렬, 특이값 분해
 ---
 :::key 이 조각의 핵심 세 줄
 - ...
@@ -115,3 +121,10 @@ $$ W = U \Sigma V^\top $$
 - 원 강좌: NYU Deep Learning (Spring 2020/2021), Yann LeCun · Alfredo Canziani, https://atcold.github.io/NYU-DLSP21/ (CC BY-NC-SA 4.0)
 - 이 사이트의 정리 글과 위젯은 개인 학습용으로 작성했습니다.
 - 사용 라이브러리: KaTeX(MIT), marked(MIT), supabase-js(MIT) — `assets/vendor/`에 포함
+
+## 블로그 기능
+
+- **다크 모드**: 머리말 오른쪽 달/해 단추. 처음에는 기기 설정을 따르고, 바꾸면 브라우저에 기억합니다.
+- **태그·검색**: 원고 머리말 `tags:`에 쉼표로 적습니다. 검색은 제목·요약·태그·본문을 브라우저 안에서 찾습니다.
+- **시리즈**: 장 하나가 시리즈 하나. `content/chapters.json`의 `planned`가 있으면 진행률 막대와 "완결/연재 중"이 보입니다.
+- **댓글(giscus)**: 저장소 Discussions의 Announcements 분류에 글마다 `lesson/<slug>` 제목으로 쌓입니다. 설정은 `assets/js/config.js`의 `GISCUS`.

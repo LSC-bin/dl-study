@@ -4,8 +4,9 @@
 // 사용법: node tools/build.mjs
 import fs from "node:fs";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 
-const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..");
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const dir = path.join(root, "content", "lessons");
 const chapters = JSON.parse(fs.readFileSync(path.join(root, "content", "chapters.json"), "utf8"));
 
@@ -27,6 +28,7 @@ function parse(file) {
     summary: meta.summary || "",
     note_pages: meta.note_pages || "",
     study_date: meta.study_date || null,
+    tags: (meta.tags || "").split(",").map((t) => t.trim()).filter(Boolean),
     published: meta.published !== "false",
     body_md: m[2].trim() + "\n",
   };
@@ -43,12 +45,13 @@ const dq = (s) => {
   return "$" + tag + "$" + s + "$" + tag + "$";
 };
 const lit = (v) => (v === null || v === "" ? "null" : typeof v === "number" || typeof v === "boolean" ? String(v) : dq(v));
+const arr = (a) => "array[" + a.map(dq).join(", ") + "]::text[]";
 let sql = "-- 자동 생성 파일: node tools/build.mjs\n-- Supabase 대시보드 → SQL Editor 에 붙여 넣고 Run.\n-- 같은 slug가 있으면 내용을 새로 덮어씁니다.\n\n";
-sql += "insert into public.chapters (id, title, summary) values\n" + chapters.map((c) => "  (" + c.id + ", " + lit(c.title) + ", " + lit(c.summary) + ")").join(",\n") + "\non conflict (id) do update set title = excluded.title, summary = excluded.summary;\n\n";
+sql += "insert into public.chapters (id, title, summary, planned) values\n" + chapters.map((c) => "  (" + c.id + ", " + lit(c.title) + ", " + lit(c.summary) + ", " + (c.planned || "null") + ")").join(",\n") + "\non conflict (id) do update set title = excluded.title, summary = excluded.summary, planned = excluded.planned;\n\n";
 lessons.forEach((l) => {
-  sql += "insert into public.lessons (slug, chapter, order_index, title, summary, note_pages, study_date, published, body_md) values (\n  " +
-    [lit(l.slug), l.chapter, l.order_index, lit(l.title), lit(l.summary), lit(l.note_pages), l.study_date ? "'" + l.study_date + "'" : "null", l.published, lit(l.body_md)].join(",\n  ") +
-    "\n) on conflict (slug) do update set chapter = excluded.chapter, order_index = excluded.order_index, title = excluded.title, summary = excluded.summary, note_pages = excluded.note_pages, study_date = excluded.study_date, published = excluded.published, body_md = excluded.body_md;\n\n";
+  sql += "insert into public.lessons (slug, chapter, order_index, title, summary, note_pages, study_date, tags, published, body_md) values (\n  " +
+    [lit(l.slug), l.chapter, l.order_index, lit(l.title), lit(l.summary), lit(l.note_pages), l.study_date ? "'" + l.study_date + "'" : "null", arr(l.tags), l.published, lit(l.body_md)].join(",\n  ") +
+    "\n) on conflict (slug) do update set chapter = excluded.chapter, order_index = excluded.order_index, title = excluded.title, summary = excluded.summary, note_pages = excluded.note_pages, study_date = excluded.study_date, tags = excluded.tags, published = excluded.published, body_md = excluded.body_md;\n\n";
 });
 fs.mkdirSync(path.join(root, "supabase"), { recursive: true });
 fs.writeFileSync(path.join(root, "supabase", "seed.sql"), sql);

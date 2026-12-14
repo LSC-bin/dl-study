@@ -4,7 +4,9 @@
 <title>딥러닝 공부 노트</title>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="NYU 딥러닝 강좌 이론 노트를 한 조각씩 공부하며 정리한 블로그">
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<script>try{var t=localStorage.getItem("dls-theme");if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
 <link rel="stylesheet" href="assets/vendor/katex/katex.min.css">
 <link rel="stylesheet" href="assets/css/style.css">
 <script src="assets/vendor/katex/katex.min.js"></script>
@@ -20,11 +22,9 @@
 <script src="assets/js/app.js"></script>
 </head>
 <body>
-<header class="topbar"><button class="menu-btn" aria-label="목차">목차</button><a class="brand" href="index.html">딥러닝 공부 노트</a><span class="spacer"></span><a href="index.html" style="font-size:14px">처음으로</a></header>
-<div class="layout">
-<nav class="sidebar" id="side"></nav>
-<main class="main"><article class="article" id="article"><p class="loading">불러오는 중…</p></article></main>
-</div>
+<header id="sitehead" class="site-head"></header>
+<main class="wrap"><div class="post-layout"><article class="article" id="article"><p class="loading">불러오는 중…</p></article><nav class="toc" id="toc" aria-label="이 글의 차례"></nav></div></main>
+<footer id="sitefoot"></footer>
 <script>DLS_APP.lesson();</script>
 </body>
 </html>
