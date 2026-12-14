@@ -56,3 +56,13 @@ lessons.forEach((l) => {
 fs.mkdirSync(path.join(root, "supabase"), { recursive: true });
 fs.writeFileSync(path.join(root, "supabase", "seed.sql"), sql);
 console.log("강의 " + lessons.length + "개 → data/lessons.json, supabase/seed.sql");
+
+// HTML의 스크립트·스타일 주소에 ?v=빌드시각 을 붙여, 고친 뒤 방문자 브라우저가 옛 파일을 쓰지 않게 한다.
+const stamp = new Date().toISOString().replace(/\D/g, "").slice(0, 12);
+for (const f of fs.readdirSync(root).filter((f) => f.endsWith(".html"))) {
+  const p = path.join(root, f);
+  const html = fs.readFileSync(p, "utf8");
+  const out = html.replace(/((?:src|href)="assets\/(?:js|css)\/[^"?]+)(\?v=\d+)?"/g, "$1?v=" + stamp + '"');
+  if (out !== html) fs.writeFileSync(p, out);
+}
+console.log("HTML 자산 버전 → " + stamp);
